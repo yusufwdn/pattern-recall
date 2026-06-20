@@ -173,4 +173,97 @@ Good habit: always use `import type` for types and interfaces. It makes the inte
 
 ---
 
+---
+
+## Phase 3 Concepts
+
+### What Are Props?
+
+Props (short for "properties") are how a parent component passes data to a child component. They flow **downward only** — a child cannot send data back up through props.
+
+```tsx
+// Parent passes data down as props
+<GameButton
+  config={buttonConfig}   // ← prop
+  isActive={true}         // ← prop
+  isDisabled={false}      // ← prop
+  onClick={handleClick}   // ← prop (even functions are passed as props!)
+/>
+
+// Child receives props in its function parameters
+function GameButton({ config, isActive, isDisabled, onClick }: GameButtonProps) {
+  // uses them here
+}
+```
+
+**Analogy:** Props are like arguments you pass to a function. The function uses them but cannot change where they came from.
+
+### What Is Conditional Rendering?
+
+In JSX, you can show or hide elements based on a condition.
+
+```tsx
+// Method 1: && operator
+// "If phase is idle, render the button. Otherwise render nothing."
+{phase === 'idle' && <button>Start Game</button>}
+
+// Method 2: ternary
+// "If round > 0, show 'Play Again'. Otherwise show 'Start Game'."
+{round > 0 ? 'Play Again' : 'Start Game'}
+```
+
+React treats `false`, `null`, and `undefined` as "render nothing" — so `{false && <X />}` displays nothing.
+
+### What Is `aspect-ratio` in CSS?
+
+`aspect-ratio: 1 / 1` keeps an element perfectly square regardless of its width.
+
+```css
+.game-button {
+  aspect-ratio: 1 / 1;
+  /* width is set by the grid. height matches width automatically. */
+}
+```
+
+Without this, you'd need to use JavaScript to calculate the height, or use a padding hack. `aspect-ratio` is the modern, clean solution.
+
+### What Is BEM Naming?
+
+BEM stands for Block, Element, Modifier. It's a CSS naming convention that makes class names self-explanatory.
+
+```
+.game-button           ← Block: the component itself
+.game-button--active   ← Modifier: a variation of the block (lit state)
+.score-chip__label     ← Element: a part that lives inside the block
+```
+
+The double dash (`--`) means "modifier". The double underscore (`__`) means "element of". This prevents class name collisions across different components.
+
+### What Is `filter: brightness()` in CSS?
+
+`filter: brightness(value)` adjusts how bright an element appears. `1` is normal, below `1` is dimmer, above `1` is brighter.
+
+```css
+.game-button {
+  filter: brightness(0.55);  /* dimmed at rest */
+}
+.game-button--active {
+  filter: brightness(1);     /* full brightness when lit */
+}
+```
+
+We use this instead of changing colors directly because it works on the `background` set by inline styles — one rule dims or brightens any color.
+
+### What Is `transition` in CSS?
+
+`transition` animates a CSS property change over time instead of snapping instantly.
+
+```css
+.game-button {
+  transition: filter 150ms ease, box-shadow 150ms ease;
+}
+```
+
+This means: "When `filter` or `box-shadow` changes, animate the change over 150 milliseconds using an ease curve." Without this, buttons would snap on/off — the `ease` curve makes the change feel smooth and satisfying.
+
 *More concepts will be added here as new phases are built.*

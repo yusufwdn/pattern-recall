@@ -1,27 +1,40 @@
 /*
-  App.tsx is the root component of our application.
-  Think of it as the outermost container — everything else lives inside it.
+  App.tsx — The root of the application.
 
-  Phase 2: We import our types and constants here as a smoke test — if TypeScript
-  finds any errors in those files, it will report them here immediately.
-  The imports will be used properly when we build the game hook in Phase 4.
+  In Phase 3, App passes a static copy of INITIAL_GAME_STATE to GameBoard
+  so we can see the full UI without any game logic running yet.
+
+  In Phase 4, this static state will be replaced by the live state
+  returned from the useGameLogic hook, and the placeholder handlers
+  below will be replaced by real game actions.
 */
-import { BUTTON_CONFIGS, INITIAL_GAME_STATE } from './constants/game'
-import type { GamePhase } from './types/game'
 
-// Temporary display so we can see the constants are loading correctly.
-// This entire block is replaced in Phase 3 with the real game UI.
+import { INITIAL_GAME_STATE } from './constants/game'
+import type { ButtonColor } from './types/game'
+import GameBoard from './components/GameBoard/GameBoard'
+
 function App() {
-  // Reading phase from INITIAL_GAME_STATE confirms the type is wired up.
-  const phase: GamePhase = INITIAL_GAME_STATE.phase
+  /*
+    Placeholder handlers — these do nothing yet.
+    They exist so GameBoard has valid function props to receive.
+    Phase 4 replaces these with real logic from useGameLogic.
+  */
+  function handleStart() {
+    console.log('Start clicked — game logic coming in Phase 4')
+  }
+
+  function handleButtonClick(color: ButtonColor) {
+    console.log(`Button clicked: ${color} — game logic coming in Phase 4`)
+  }
 
   return (
     <div className="app-shell">
       <h1 className="game-title">Pattern Recall</h1>
-      <p className="setup-message">Phase: {phase}</p>
-      <p className="setup-message">
-        Buttons: {BUTTON_CONFIGS.map(b => b.label).join(', ')}
-      </p>
+      <GameBoard
+        gameState={INITIAL_GAME_STATE}
+        onStart={handleStart}
+        onButtonClick={handleButtonClick}
+      />
     </div>
   )
 }

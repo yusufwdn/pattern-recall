@@ -76,4 +76,44 @@ The configuration files (`package.json`, `tsconfig.json`, `vite.config.ts`) must
 - A state machine (`GamePhase`) forces you to think about every possible situation the game can be in before writing any logic.
 - Naming constants (TIMING.BUTTON_LIT_MS) is always better than magic numbers (600).
 
+---
+
+## Phase 3 — Game Board UI
+
+**Date:** 2026-06-21
+
+### What Was Built
+
+- `src/index.css` — added styles for all components (app-shell, game-board, score-display, button-grid, game-button, status-message, start-button)
+- `src/components/GameButton/GameButton.tsx` — one colored game button; lit/disabled states driven by props
+- `src/components/ScoreDisplay/ScoreDisplay.tsx` — row of three stat chips (Round, Score, Best)
+- `src/components/StatusMessage/StatusMessage.tsx` — maps GamePhase to a human-readable string
+- `src/components/GameBoard/GameBoard.tsx` — container that assembles all three components
+- `src/App.tsx` — replaced placeholder with GameBoard, passing INITIAL_GAME_STATE and stub handlers
+
+### Key Decisions
+
+| Decision | Reason |
+|---|---|
+| Inline styles for button color/glow | Per-button values come from data (BUTTON_CONFIGS); can't be encoded in static CSS classes |
+| CSS classes for button layout/transitions | These are the same for every button; static CSS is the right tool |
+| `BUTTON_CONFIGS.map()` to render buttons | Adding a 5th button requires only one line in constants — no JSX changes |
+| `Chip` as a private helper inside ScoreDisplay | Only used in one place; exporting it would pollute the component namespace |
+| `PHASE_MESSAGES` as `Record<GamePhase, string>` | TypeScript errors if a new phase is added and a message is not provided |
+| Conditional rendering for Start button | `{phase === 'idle' && <button>}` — JSX idiom for "only show when condition is true" |
+| "Step X of Y" progress line during input phase | Gives kids feedback on how far through the pattern they are |
+
+### Verification
+
+- TypeScript: `npx tsc --noEmit` — zero errors
+- Browser: Playwright screenshot confirmed all elements rendered correctly
+- Click handlers: Start and button clicks both fire correct console logs
+- Disabled buttons: confirmed `disabled` attribute blocks real clicks (force override in test)
+
+### Lessons Learned
+
+- Components should own display, not decisions. GameButton does not decide when it's lit — it receives `isActive` as a prop.
+- Inline styles and CSS classes are not in conflict. Use each for what it's good at.
+- A `Record<K, V>` type is a map with guaranteed keys — TypeScript will catch a missing entry.
+
 *Future phases will each add a section to this log.*
