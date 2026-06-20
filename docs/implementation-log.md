@@ -187,4 +187,38 @@ The configuration files (`package.json`, `tsconfig.json`, `vite.config.ts`) must
 - Board class confirmed: `game-board` (normal), `game-board game-board--shake` (result), `game-board` (idle)
 - No browser console errors
 
+---
+
+## Phase 6 — Polish and Accessibility
+
+**Date:** 2026-06-21
+
+### What Was Built
+
+- `src/hooks/useKeyboard.ts` — keyboard support (1–4 for buttons, Space/Enter to start)
+- `src/components/StatusMessage/StatusMessage.tsx` — personalised game-over messages, `aria-live`, `role="status"`
+- `src/App.tsx` — wired `useKeyboard`; added `aria-label` to game title
+- `src/components/GameBoard/GameBoard.tsx` — passes score/round to StatusMessage; keyboard hint; `role="group"` on button grid
+- `src/index.css` — `status-message--result` style; keyboard hint; responsive breakpoint at 400px; `prefers-reduced-motion` block
+
+### Key Decisions
+
+| Decision | Reason |
+|---|---|
+| Ref pattern in useKeyboard | Single listener, always reads fresh phase/callbacks without re-registration |
+| `aria-live="polite"` not "assertive" | Polite waits for screen reader to finish; assertive interrupts — too aggressive for a game |
+| `getMessage()` as standalone function | Logic separated from rendering; easy to read and test independently |
+| Personalised idle message (score-aware) | Kids need feedback that acknowledges their effort — "Oops! No points" vs "Nice! You scored 3" |
+| Keyboard hint hidden on touch via `(hover: hover)` | Keyboard hint is irrelevant on touch-only devices; CSS media query is cleaner than JS UA detection |
+| `prefers-reduced-motion: reduce` in CSS | Respects OS-level user preference; no JS needed; game fully playable without animations |
+
+### Verification
+
+- TypeScript: zero errors
+- Playwright confirmed: Space starts game, key 1 triggers wrong input, "Oops! No points" shown on return to idle
+- ARIA: `aria-live="polite"` and `role="status"` confirmed on `.status-message`
+- Keyboard hint rendered correctly during input phase
+- Second Space correctly restarts game from idle
+- Zero browser errors throughout
+
 *Future phases will each add a section to this log.*

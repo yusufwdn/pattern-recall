@@ -1,31 +1,36 @@
 /*
   App.tsx — The root of the application.
 
-  App's only job is to call useGameLogic() and pass the results to GameBoard.
-  It contains no game logic itself — that lives entirely in the hook.
-
-  This is the payoff of the hook pattern: App is now 15 lines of real code.
-  All complexity is hidden behind a single function call.
+  Phase 6: useKeyboard added so the game can be played with keys 1–4
+  and Space/Enter, in addition to mouse/touch.
 */
 
 import useGameLogic from './hooks/useGameLogic'
+import useKeyboard from './hooks/useKeyboard'
 import GameBoard from './components/GameBoard/GameBoard'
 
 function App() {
-  /*
-    useGameLogic returns everything we need to run the game:
-    - gameState: the current snapshot (phase, pattern, score, etc.)
-    - startGame: call when player clicks Start
-    - handleButtonClick: call when player clicks a colored button
-
-    When state inside the hook changes, React re-renders App automatically,
-    which re-renders GameBoard with the new values.
-  */
   const { gameState, startGame, handleButtonClick } = useGameLogic()
+
+  /*
+    useKeyboard listens for keyboard events globally (on window).
+    It maps:  1 → red, 2 → blue, 3 → green, 4 → yellow
+              Space / Enter → start game (when idle)
+
+    We pass the current phase so the hook knows which actions are legal.
+    We pass startGame and handleButtonClick as the actions to call.
+  */
+  useKeyboard(gameState.phase, startGame, handleButtonClick)
 
   return (
     <div className="app-shell">
-      <h1 className="game-title">Pattern Recall</h1>
+      {/*
+        aria-label gives screen readers a meaningful name for this landmark.
+        Without it, a screen reader would just say "main" or nothing.
+      */}
+      <h1 className="game-title" aria-label="Pattern Recall — a memory game">
+        Pattern Recall
+      </h1>
       <GameBoard
         gameState={gameState}
         onStart={startGame}

@@ -1,49 +1,73 @@
 /*
   StatusMessage.tsx — The instructional text below the button grid.
 
-  It reads the current game phase and returns the appropriate message.
-  This is the only component that knows about GamePhase directly — it
-  translates a technical value ('input') into a human-readable string
-  ("Your turn! Repeat the pattern.").
-
-  Kid-friendly language is intentional: short sentences, no jargon.
+  Phase 6 additions:
+  - score + round props so we can show meaningful game-over feedback
+  - aria-live="polite": screen readers announce the message when it changes
+  - role="status": semantic HTML telling assistive tech this is a status region
 */
 
 import type { GamePhase } from '../../types/game'
 
 interface StatusMessageProps {
   phase: GamePhase
+  // Used to show score-aware messaging after a game ends
+  score: number
+  round: number
 }
 
 /*
-  PHASE_MESSAGES maps each GamePhase to the string the player should see.
-  Defined outside the component so it is created once, not on every render.
-
-  We use a Record type here: Record<GamePhase, string> means "an object
-  that has exactly one key for every GamePhase value, each mapped to a string".
-  If we ever add a new GamePhase, TypeScript will error here until we add
-  the corresponding message — a safety net against forgetting.
+  getMessage returns the right string for the current game situation.
+  Extracted as a plain function (not inline JSX) so the logic is easy to read
+  and test independently from the component's rendering.
 */
-const PHASE_MESSAGES: Record<GamePhase, string> = {
-  idle:    'Press Start to Play!',
-  showing: 'Watch carefully...',
-  input:   'Your turn! Repeat the pattern.',
-  result:  'Get ready...',
+function getMessage(phase: GamePhase, score: number, round: number): string {
+  // Idle after a game has been played — give personalised feedback
+  if (phase === 'idle' && round > 0) {
+    if (score === 0) return 'Oops! No points this time. Try again!'
+    if (score === 1) return 'You scored 1 point! Can you do better?'
+    return `Nice! You scored ${score} points!`
+  }
+
+  // Default messages for each phase
+  const defaults: Record<GamePhase, string> = {
+    idle:    'Press Start to Play!',
+    showing: 'Watch carefully...',
+    input:   'Your turn! Repeat the pattern.',
+    result:  'Oops! Wrong one!',
+  }
+  return defaults[phase]
 }
 
-function StatusMessage({ phase }: StatusMessageProps) {
+function StatusMessage({ phase, score, round }: StatusMessageProps) {
+  const message = getMessage(phase, score, round)
+
   /*
-    The 'input' phase gets a highlighted style so the text turns bright
-    white — a visual cue that it is now the player's turn.
+    className changes based on phase to visually highlight the player's turn.
+    The 'input' modifier makes the text brighter white so kids notice it's their go.
   */
   const className = [
     'status-message',
-    phase === 'input' ? 'status-message--input' : '',
+    phase === 'input'  ? 'status-message--input'  : '',
+    phase === 'result' ? 'status-message--result' : '',
   ].join(' ').trim()
 
   return (
-    <p className={className}>
-      {PHASE_MESSAGES[phase]}
+    /*
+      aria-live="polite": when the text changes, screen readers finish
+      speaking their current sentence, then announce the new message.
+      "assertive" would interrupt immediately — too aggressive for a game.
+
+      role="status": the semantic role for "this region gives status updates".
+      Together these two attributes ensure screen reader users hear every
+      phase transition without needing to navigate to this element manually.
+    */
+    <p
+      className={className}
+      aria-live="polite"
+      role="status"
+    >
+      {message}
     </p>
   )
 }

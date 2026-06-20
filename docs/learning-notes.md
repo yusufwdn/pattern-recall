@@ -474,4 +474,97 @@ The second pattern solves the "stale closure in useEffect" problem without addin
 
 The browser automatically interpolates between keyframes. `0.5s ease` means "run once over half a second with an ease timing curve."
 
-*More concepts will be added here as new phases are built.*
+---
+
+## Phase 6 Concepts
+
+### What Is Accessibility (a11y)?
+
+Accessibility means making software usable by everyone — including people who use screen readers, keyboard-only navigation, or have motion sensitivity.
+
+The abbreviation "a11y" comes from "accessibility" having 11 letters between the 'a' and 'y'.
+
+### What Is `aria-live`?
+
+`aria-live` tells screen readers to watch an element and announce its content whenever it changes — without the user needing to navigate there.
+
+```tsx
+<p aria-live="polite" role="status">
+  Watch carefully...
+</p>
+```
+
+| Value | Behaviour |
+|---|---|
+| `"polite"` | Wait for screen reader to finish speaking, then announce |
+| `"assertive"` | Interrupt immediately and announce |
+| `"off"` (default) | Never announce automatically |
+
+Use `"polite"` for non-urgent updates like game status. Use `"assertive"` only for truly urgent alerts (like an error that blocks the user).
+
+### What Is `role` in HTML?
+
+The `role` attribute tells assistive technologies what an element semantically is, even if it doesn't look like a standard HTML tag.
+
+```tsx
+<p role="status">     /* this is a status region */
+<div role="group">    /* this is a group of related controls */
+<div role="alert">    /* this is an urgent alert */
+```
+
+Combined with `aria-live`, `role="status"` is the standard way to create live announcement regions for status updates.
+
+### What Is `prefers-reduced-motion`?
+
+Some users experience dizziness or nausea from animations on screen (vestibular disorder). Modern operating systems let users opt into "reduce motion" in accessibility settings. Browsers expose this preference as a CSS media query.
+
+```css
+/* Normal styles */
+.game-board--shake {
+  animation: shake 0.5s ease;
+}
+
+/* Styles for users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  .game-board--shake {
+    animation: none;
+  }
+}
+```
+
+Honouring this preference is a basic accessibility requirement. The game is fully playable with no animations.
+
+### What Is the `(hover: hover)` Media Query?
+
+This media query detects whether the primary input device can hover (i.e., a mouse). Touch-only devices (phones, tablets) cannot hover.
+
+```css
+/* Only shown on devices with a mouse */
+@media (hover: hover) {
+  .keyboard-hint {
+    display: block;
+  }
+}
+```
+
+This is cleaner than reading `navigator.userAgent` in JavaScript — the browser handles the detection automatically.
+
+### What Is a Global Event Listener?
+
+A global event listener attaches to `window` and fires for every event of that type anywhere on the page.
+
+```ts
+window.addEventListener('keydown', handleKeyDown)  // attach
+window.removeEventListener('keydown', handleKeyDown) // remove
+```
+
+The cleanup (remove) is critical. If you forget it and the component re-renders or unmounts, you get duplicate listeners — the same key press triggers the handler twice (or more).
+
+Using `useEffect` with a cleanup function handles this correctly:
+
+```ts
+useEffect(() => {
+  window.addEventListener('keydown', handler)
+  return () => window.removeEventListener('keydown', handler) // cleanup
+}, [])
+```

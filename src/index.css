@@ -228,6 +228,32 @@ body {
   color: var(--color-text);
 }
 
+/* Red tint when a wrong answer was given */
+.status-message--result {
+  color: var(--color-red);
+}
+
+/* ─── Keyboard hint ──────────────────────────────────────────────────────────
+
+   Small hint shown during input phase reminding players about keyboard.
+   Hidden on touch-only devices (phones/tablets) where a keyboard is
+   unlikely. "hover: hover" means the primary pointer can hover (= mouse). */
+
+.keyboard-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+  opacity: 0.6;
+  display: none; /* hidden by default (touch devices) */
+}
+
+@media (hover: hover) {
+  /* Show keyboard hint only on devices with a hover-capable pointer (mouse) */
+  .keyboard-hint {
+    display: block;
+  }
+}
+
 /* ─── Start Button ───────────────────────────────────────────────────────────
 
    The big CTA button shown during the idle phase.                          */
@@ -296,4 +322,63 @@ body {
 
 .score-chip__value--pulse {
   animation: pulse-value 0.4s ease;
+}
+
+/* ─── Responsive Design ──────────────────────────────────────────────────────
+
+   On very small screens (phones under ~400px), tighten spacing and
+   reduce font sizes so nothing gets clipped or cramped.                    */
+
+@media (max-width: 400px) {
+  :root {
+    --font-size-xxl:  36px;
+    --font-size-xl:   28px;
+    --font-size-lg:   20px;
+    --space-lg:       20px;
+    --space-md:       12px;
+  }
+
+  #root {
+    padding: var(--space-md);
+  }
+
+  .game-board {
+    border-radius: 16px;
+    padding: var(--space-md);
+  }
+
+  .score-chip {
+    min-width: 64px;
+  }
+}
+
+/* ─── Accessibility: Reduced Motion ─────────────────────────────────────────
+
+   Some users have vestibular disorders — motion on screen causes them
+   physical discomfort (dizziness, nausea). They opt into "reduced motion"
+   in their OS accessibility settings. This media query honours that choice.
+
+   We disable:
+   - The shake animation (most likely to cause discomfort)
+   - CSS transitions on buttons (smooth but unnecessary for function)
+   - The score pulse animation
+
+   The game is fully playable with all animations removed.                  */
+
+@media (prefers-reduced-motion: reduce) {
+  .game-board--shake {
+    animation: none;
+  }
+
+  .game-button {
+    transition: none;
+  }
+
+  .score-chip__value--pulse {
+    animation: none;
+  }
+
+  .start-button {
+    transition: none;
+  }
 }
