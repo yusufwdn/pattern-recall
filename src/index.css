@@ -281,6 +281,37 @@ body {
   transform: scale(0.98);
 }
 
+/* ─── Board glow during 'showing' phase ──────────────────────────────────────
+
+   A subtle accent-colored outline lets the player know "pay attention now".
+   It fades in smoothly and disappears when the input phase begins.          */
+
+.game-board--watching {
+  box-shadow: 0 0 0 2px var(--color-accent), 0 0 24px rgba(123, 97, 255, 0.2);
+  transition: box-shadow 300ms ease;
+}
+
+/* ─── Score chip value pop animation ─────────────────────────────────────────
+
+   Triggered by the key prop trick in ScoreDisplay — when the key changes,
+   React remounts the element and the animation fires from the start.        */
+
+@keyframes chip-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.35); color: var(--color-green); }
+  100% { transform: scale(1); }
+}
+
+.score-chip__value {
+  animation: chip-pop 0.35s ease;
+}
+
+/* ─── Status message subtle pulse during showing ─────────────────────────────  */
+
+.status-message--showing {
+  color: var(--color-accent);
+}
+
 /* ─── Shake Animation ────────────────────────────────────────────────────────
 
    Applied to the game board when the player presses the wrong button.
@@ -322,6 +353,78 @@ body {
 
 .score-chip__value--pulse {
   animation: pulse-value 0.4s ease;
+}
+
+/* ─── Difficulty Selector ────────────────────────────────────────────────────
+
+   Three horizontally-arranged buttons for Easy / Normal / Hard.
+   Each shows an emoji, a label, and a short description.                    */
+
+.difficulty-selector {
+  width: 100%;
+}
+
+.difficulty-selector__label {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: var(--space-sm);
+}
+
+.difficulty-selector__options {
+  display: flex;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.difficulty-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 80ms ease;
+}
+
+.difficulty-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.difficulty-btn:active {
+  transform: scale(0.97);
+}
+
+/* Selected state — accent border and background */
+.difficulty-btn--selected {
+  background: rgba(123, 97, 255, 0.15);
+  border-color: var(--color-accent);
+}
+
+.difficulty-btn__emoji {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.difficulty-btn__label {
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.difficulty-btn__desc {
+  font-family: var(--font-family);
+  font-size: 11px;
+  color: var(--color-text-muted);
 }
 
 /* ─── Responsive Design ──────────────────────────────────────────────────────
@@ -366,19 +469,27 @@ body {
    The game is fully playable with all animations removed.                  */
 
 @media (prefers-reduced-motion: reduce) {
-  .game-board--shake {
+  .game-board--shake,
+  .game-board--watching {
     animation: none;
+    box-shadow: none;
+    transition: none;
   }
 
   .game-button {
     transition: none;
   }
 
+  .score-chip__value {
+    animation: none;
+  }
+
   .score-chip__value--pulse {
     animation: none;
   }
 
-  .start-button {
+  .start-button,
+  .difficulty-btn {
     transition: none;
   }
 }

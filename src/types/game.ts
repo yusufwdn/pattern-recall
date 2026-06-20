@@ -33,6 +33,16 @@ export type GamePhase =
   | 'input'     // player is repeating the pattern — game is listening
   | 'result'    // brief pause to show correct/wrong feedback before next action
 
+// ─── Difficulty ───────────────────────────────────────────────────────────────
+
+/*
+  Difficulty controls the speed of pattern playback.
+  Easy is forgiving for young kids; Hard is fast and challenging.
+  The difficulty also scales automatically within a session — every 3 rounds
+  the animation speeds up slightly, regardless of which mode was chosen.
+*/
+export type Difficulty = 'easy' | 'normal' | 'hard'
+
 // ─── Full Game State ──────────────────────────────────────────────────────────
 
 /*
@@ -68,6 +78,10 @@ export interface GameState {
   // Which button is currently lit during pattern playback.
   // null when no button is lit (between flashes or not in showing phase).
   activeButton: ButtonColor | null
+
+  // The selected difficulty for this game session.
+  // Preserved across games so the player doesn't have to re-select.
+  difficulty: Difficulty
 }
 
 // ─── Button Display Configuration ────────────────────────────────────────────

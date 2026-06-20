@@ -221,4 +221,49 @@ The configuration files (`package.json`, `tsconfig.json`, `vite.config.ts`) must
 - Second Space correctly restarts game from idle
 - Zero browser errors throughout
 
-*Future phases will each add a section to this log.*
+---
+
+## Phase 7 — Visual Polish, Game Modes, and Bug Fix
+
+**Date:** 2026-06-21
+
+### What Was Built
+
+**A — Visual Polish**
+- `game-board--watching` CSS class: subtle accent glow applied during `showing` phase so players know "pay attention now"
+- `@keyframes chip-pop` animation + key prop trick in `ScoreDisplay`: Round/Score/Best chips play a pop animation whenever their value changes
+- `StatusMessage`: `showing` phase now displays `"Round N — Watch carefully..."` with accent color
+
+**C — Game Modes (Easy / Normal / Hard)**
+- `src/types/game.ts` — added `Difficulty` type (`'easy' | 'normal' | 'hard'`) and `difficulty` field to `GameState`
+- `src/constants/game.ts` — added `DIFFICULTY_CONFIGS` record with per-difficulty `litMs`/`gapMs`, plus `getTimingForRound()` function
+- `src/hooks/useGameLogic.ts` — per-difficulty localStorage keys, `setDifficulty()` action, animation reads timing from `getTimingForRound()`
+- `src/components/DifficultySelector/DifficultySelector.tsx` — new component; 3 buttons rendered from `Object.entries(DIFFICULTY_CONFIGS)`
+- `src/components/GameBoard/GameBoard.tsx` — shows `DifficultySelector` during `idle` phase
+
+**D — Bug Fix (stale closure in success handler)**
+- `src/hooks/useGameLogic.ts` — `newScore` and `newHighScore` now computed as local variables before `setGameState`, so `saveHighScore` receives the correct value instead of the stale closure value
+
+### Key Decisions
+
+| Decision | Reason |
+|---|---|
+| `DIFFICULTY_CONFIGS` as `Record<Difficulty, ...>` | TypeScript errors if a new difficulty is added without providing config |
+| `getTimingForRound(difficulty, patternLength)` | Auto-speeds up every 3 rounds without changing the effect's dependency array |
+| Per-difficulty localStorage keys | Easy high score should not compete with Hard; separate keys give each mode its own best score |
+| `setDifficulty()` action loads matching high score | Switching difficulty live should show the best score for that mode immediately |
+| Key prop trick for chip-pop | React remounts the span when key changes → CSS animation fires on mount → automatic restart |
+| Board glow via CSS class, not JS timer | Pure CSS; applies/removes automatically when React re-renders with new phase |
+
+### Verification
+
+- TypeScript: `npx tsc --noEmit` — zero errors
+- Playwright: full game loop verified; difficulty selector renders 3 buttons; per-difficulty high scores persist; game-over message shown after wrong input; board glow confirmed during `showing` phase
+- Bug fix confirmed: `saveHighScore` called with correct computed value, not stale closure
+
+### Lessons Learned
+
+- Stale closures in React are not hypothetical — the D bug was a real defect where `gameState.score` inside a callback had the pre-update value, so `saveHighScore` always stored 0
+- The functional update pattern (`setGameState(prev => ...)`) is the right fix when reading state inside a callback. Alternatively: compute needed values as local constants before the `setGameState` call
+- The key prop trick is a deliberate abuse of React's reconciliation algorithm, but it is an accepted and documented pattern for restarting CSS animations
+- `Object.entries()` returns `[key, value]` pairs and is the idiomatic way to iterate a typed `Record<K, V>` in TypeScript

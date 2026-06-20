@@ -568,3 +568,125 @@ useEffect(() => {
   return () => window.removeEventListener('keydown', handler) // cleanup
 }, [])
 ```
+
+---
+
+## Phase 7 Concepts
+
+### What Is a Stale Closure?
+
+A "closure" is when a function captures a variable from its surrounding scope. A "stale" closure is when that captured value is out of date by the time the function runs.
+
+```ts
+// Imagine score = 5 when this useEffect runs
+useEffect(() => {
+  setTimeout(() => {
+    // ❌ BUG: score here is the captured value from when the effect ran (5)
+    // By the time setTimeout fires, score might be 6 or 7 — but we see 5
+    saveHighScore(Math.max(score, highScore))
+  }, 800)
+}, [phase])
+```
+
+**The fix:** Compute the values you need as local variables *before* the async callback, using data you already have in hand:
+
+```ts
+// ✅ SAFE: newScore is calculated immediately from the value we know is correct
+const newScore = gameState.score + 1
+const newHighScore = Math.max(newScore, gameState.highScore)
+saveHighScore(newHighScore)  // called right now, not inside a timeout
+setGameState(prev => ({ ...prev, score: newScore, highScore: newHighScore }))
+```
+
+The stale closure bug is subtle because the code *looks* correct. It only fails when the values change faster than the timeout fires — which is exactly when it matters.
+
+### What Is `Record<K, V>` in TypeScript?
+
+`Record<K, V>` is a TypeScript built-in type that describes an object where every key is of type `K` and every value is of type `V`.
+
+```ts
+// "An object where every key is a Difficulty and every value has these properties"
+const DIFFICULTY_CONFIGS: Record<Difficulty, { label: string; litMs: number }> = {
+  easy:   { label: 'Easy',   litMs: 800 },
+  normal: { label: 'Normal', litMs: 600 },
+  hard:   { label: 'Hard',   litMs: 400 },
+}
+```
+
+The power of `Record<K, V>`: if you add a new value to the `Difficulty` union (e.g., `'expert'`) but forget to add it to `DIFFICULTY_CONFIGS`, TypeScript gives you a compile-time error. You can never have a difficulty with no config.
+
+### What Is `Object.entries()` and When Do You Use It?
+
+`Object.entries(obj)` returns an array of `[key, value]` pairs, letting you loop over an object's contents.
+
+```ts
+// Object.entries converts this object...
+const CONFIGS = { easy: { label: 'Easy' }, normal: { label: 'Normal' } }
+
+// ...into this array of pairs:
+// [['easy', { label: 'Easy' }], ['normal', { label: 'Normal' }]]
+
+// So you can use .map() on it — perfect for rendering React elements:
+Object.entries(DIFFICULTY_CONFIGS).map(([key, config]) => (
+  <button key={key}>{config.label}</button>
+))
+```
+
+This is the idiomatic way to render UI from a `Record<K, V>` — you get both the key (for `key=` prop and type checking) and the value (for display) in one destructured pair.
+
+### What Is the Key Prop Trick for Restarting Animations?
+
+React uses the `key` prop to identify elements. When `key` changes between renders, React **destroys and recreates** the element entirely — including resetting any CSS animations.
+
+```tsx
+// Every time `score` changes, this span is destroyed and recreated.
+// The CSS animation on .score-chip__value triggers on every mount.
+// So the animation plays again every time the score updates.
+<span className="score-chip__value" key={score}>
+  {score}
+</span>
+```
+
+Without the key trick, you'd need to use JavaScript to remove and re-add the CSS class (or use `setTimeout` to toggle it), which is much more complex.
+
+**The tradeoff:** React recreating an element means a real DOM operation — it's slightly less efficient than toggling a class. For a score chip that updates at most once per second, this is completely fine.
+
+### What Is a Dynamic Timing Function?
+
+Instead of hardcoding speed values, we compute them based on current game state. This lets difficulty scale automatically as rounds progress.
+
+```ts
+// Returns timing values that get faster as pattern grows
+function getTimingForRound(difficulty: Difficulty, patternLength: number) {
+  const base = DIFFICULTY_CONFIGS[difficulty]
+  // Every 3 steps in pattern length = one speed tier
+  const tier = Math.floor((patternLength - 1) / 3)
+  return {
+    litMs: Math.max(base.litMs - tier * 50, 200),  // min 200ms, never below
+    gapMs: Math.max(base.gapMs - tier * 25, 80),   // min 80ms gap
+  }
+}
+```
+
+Because `pattern` is already in the animation effect's dependency array, this function runs automatically every time a new round starts — no extra wiring needed. The speed picks up gradually rather than jumping suddenly.
+
+### What Is `aria-pressed`?
+
+`aria-pressed` is an ARIA attribute for toggle buttons. It tells screen readers whether the button is currently "on" or "off".
+
+```tsx
+<button
+  aria-pressed={selected === 'easy'}  // true when Easy is selected
+  onClick={() => onChange('easy')}
+>
+  Easy
+</button>
+```
+
+| `aria-pressed` value | Screen reader says |
+|---|---|
+| `true` | "Easy, pressed" |
+| `false` | "Easy, not pressed" |
+| `undefined` | (not announced as a toggle) |
+
+Without `aria-pressed`, a screen reader user hears "Easy, button" with no way to know it's the currently selected difficulty.

@@ -1,28 +1,39 @@
 /*
   useGameLogic.ts — The brain of the game.
 
-  Phase 5 additions:
-  - Sound effects via useSound (tones during playback, error buzzer, success arpeggio)
-  - Brief visual flash when player clicks a button (correct or wrong)
-  - Sound ref pattern to use audio inside useEffect without stale closures
+  Phase 7 additions:
+  - Difficulty support: setDifficulty() action, separate localStorage key per difficulty
+  - Dynamic timing: getTimingForRound() replaces fixed TIMING.BUTTON_LIT_MS
+  - Bug fix: saveHighScore now uses locally-computed values, not stale closure
 */
 
 import { useState, useEffect, useRef } from 'react'
-import type { GameState, ButtonColor } from '../types/game'
-import { INITIAL_GAME_STATE, BUTTON_COLORS, TIMING } from '../constants/game'
+import type { GameState, ButtonColor, Difficulty } from '../types/game'
+import {
+  INITIAL_GAME_STATE,
+  BUTTON_COLORS,
+  TIMING,
+  getTimingForRound,
+} from '../constants/game'
 import useSound from './useSound'
 
 // ─── localStorage helpers ─────────────────────────────────────────────────────
 
-const HIGH_SCORE_KEY = 'pattern-recall-high-score'
+/*
+  High scores are stored separately per difficulty.
+  A score of 10 on Easy is not comparable to a score of 10 on Hard.
+*/
+function highScoreKey(difficulty: Difficulty): string {
+  return `pattern-recall-high-score-${difficulty}`
+}
 
-function loadHighScore(): number {
-  const stored = localStorage.getItem(HIGH_SCORE_KEY)
+function loadHighScore(difficulty: Difficulty): number {
+  const stored = localStorage.getItem(highScoreKey(difficulty))
   return stored ? parseInt(stored, 10) : 0
 }
 
-function saveHighScore(score: number): void {
-  localStorage.setItem(HIGH_SCORE_KEY, score.toString())
+function saveHighScore(difficulty: Difficulty, score: number): void {
+  localStorage.setItem(highScoreKey(difficulty), score.toString())
 }
 
 // ─── Pure helper ──────────────────────────────────────────────────────────────
@@ -36,35 +47,37 @@ function randomColor(): ButtonColor {
 function useGameLogic() {
   const [gameState, setGameState] = useState<GameState>(() => ({
     ...INITIAL_GAME_STATE,
-    highScore: loadHighScore(),
+    highScore: loadHighScore('normal'), // default difficulty is normal
   }))
 
   const { playTone, playError, playSuccess } = useSound()
-
-  /*
-    Sound ref pattern — the "safe way to call a function inside useEffect".
-
-    The problem: sound functions are recreated on every render.
-    Adding them to useEffect's dependency array would restart the animation
-    every render. Leaving them out would make ESLint warn about missing deps.
-
-    The solution: store the latest versions in a ref and update it every render.
-    Inside the animation useEffect, we call soundRef.current.playTone() instead
-    of playTone() directly. Refs don't trigger re-renders, so the effect stays stable.
-    But soundRef.current always holds the most up-to-date function.
-  */
   const soundRef = useRef({ playTone, playError, playSuccess })
   soundRef.current = { playTone, playError, playSuccess }
+
+  // ─── Action: change difficulty (only allowed during idle phase) ────────────
+
+  function setDifficulty(difficulty: Difficulty) {
+    /*
+      Load the high score for the newly selected difficulty so the
+      "Best" chip immediately reflects that difficulty's record.
+    */
+    setGameState(prev => ({
+      ...prev,
+      difficulty,
+      highScore: loadHighScore(difficulty),
+    }))
+  }
 
   // ─── Action: start a new game ───────────────────────────────────────────────
 
   function startGame() {
     setGameState(prev => ({
       ...INITIAL_GAME_STATE,
-      highScore: prev.highScore,
-      pattern: [randomColor()],
-      round: 1,
-      phase: 'showing',
+      difficulty:   prev.difficulty,
+      highScore:    prev.highScore,
+      pattern:      [randomColor()],
+      round:        1,
+      phase:        'showing',
     }))
   }
 
@@ -75,11 +88,6 @@ function useGameLogic() {
 
     const expected = gameState.pattern[gameState.playerIndex]
 
-    /*
-      Flash the button immediately on click — gives tactile-feeling feedback.
-      We set activeButton to the clicked color, then clear it after 200ms.
-      This works for both correct and wrong clicks.
-    */
     setGameState(prev => ({ ...prev, activeButton: color }))
 
     if (color !== expected) {
@@ -87,50 +95,54 @@ function useGameLogic() {
       soundRef.current.playError()
 
       const newHighScore = Math.max(gameState.score, gameState.highScore)
-      saveHighScore(newHighScore)
+      saveHighScore(gameState.difficulty, newHighScore)
 
-      // Brief delay for the button flash to be visible before entering result
       setTimeout(() => {
         setGameState(prev => ({
           ...prev,
-          phase: 'result',
+          phase:        'result',
           activeButton: null,
-          highScore: newHighScore,
+          highScore:    newHighScore,
         }))
       }, 200)
       return
     }
 
     // ── Correct click ──────────────────────────────────────────────────────────
-    // Play the tone for the clicked button (shorter duration than playback tone)
     soundRef.current.playTone(color, 0.2)
 
     const nextIndex = gameState.playerIndex + 1
 
     if (nextIndex < gameState.pattern.length) {
-      // More buttons left in this round — advance index, clear flash after 200ms
       setGameState(prev => ({ ...prev, playerIndex: nextIndex }))
       setTimeout(() => {
         setGameState(prev => ({ ...prev, activeButton: null }))
       }, 200)
 
     } else {
-      // Pattern complete — play success sound and advance to next round
+      // Pattern complete — advance to next round
       soundRef.current.playSuccess()
+
+      /*
+        Bug fix (Phase 7): compute new values as local variables first.
+        Both saveHighScore and setGameState use the same source of truth,
+        eliminating the stale closure issue from the previous version.
+      */
+      const newScore     = gameState.score + 1
+      const newHighScore = Math.max(newScore, gameState.highScore)
+      saveHighScore(gameState.difficulty, newHighScore)
 
       setTimeout(() => {
         setGameState(prev => ({
           ...prev,
-          score: prev.score + 1,
-          highScore: Math.max(prev.score + 1, prev.highScore),
-          round: prev.round + 1,
-          pattern: [...prev.pattern, randomColor()],
-          playerIndex: 0,
+          score:        newScore,
+          highScore:    newHighScore,
+          round:        prev.round + 1,
+          pattern:      [...prev.pattern, randomColor()],
+          playerIndex:  0,
           activeButton: null,
-          phase: 'showing',
+          phase:        'showing',
         }))
-        // Save new high score after computing it
-        saveHighScore(Math.max(gameState.score + 1, gameState.highScore))
       }, 300)
     }
   }
@@ -140,7 +152,7 @@ function useGameLogic() {
   useEffect(() => {
     if (gameState.phase !== 'showing') return
 
-    const { pattern } = gameState
+    const { pattern, difficulty } = gameState
     let step = 0
     let timeoutId: ReturnType<typeof setTimeout>
 
@@ -153,15 +165,22 @@ function useGameLogic() {
       }
 
       const color = pattern[step]
-      // Light up the button and play its tone simultaneously
       setGameState(prev => ({ ...prev, activeButton: color }))
       soundRef.current.playTone(color)
+
+      /*
+        Dynamic timing: getTimingForRound computes lit/gap durations based on
+        difficulty and how far through the pattern we are. The animation gets
+        slightly faster every 3 rounds, making the game progressively harder
+        without changing the selected difficulty mode.
+      */
+      const { litMs, gapMs } = getTimingForRound(difficulty, pattern.length)
 
       timeoutId = setTimeout(() => {
         setGameState(prev => ({ ...prev, activeButton: null }))
         step++
-        timeoutId = setTimeout(showNext, TIMING.BUTTON_GAP_MS)
-      }, TIMING.BUTTON_LIT_MS)
+        timeoutId = setTimeout(showNext, gapMs)
+      }, litMs)
     }
 
     timeoutId = setTimeout(showNext, 500)
@@ -181,7 +200,7 @@ function useGameLogic() {
     return () => clearTimeout(timeoutId)
   }, [gameState.phase])
 
-  return { gameState, startGame, handleButtonClick }
+  return { gameState, startGame, handleButtonClick, setDifficulty }
 }
 
 export default useGameLogic
