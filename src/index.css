@@ -427,6 +427,26 @@ body {
   color: var(--color-text-muted);
 }
 
+/* ─── Game Board Actions Zone ────────────────────────────────────────────────
+
+   This wrapper sits below the status message and holds whichever
+   phase-specific controls are currently visible (difficulty + start,
+   step counter + keyboard hint, or nothing during showing/result).
+
+   min-height is set to match the idle state — the tallest content —
+   so the button grid never shifts position when the content changes.    */
+
+.game-board__actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-lg);
+  /* idle state height: difficulty selector (~90px) + gap (32px) + start button (~56px) */
+  min-height: 190px;
+  justify-content: flex-start;
+}
+
 /* ─── Responsive Design ──────────────────────────────────────────────────────
 
    On very small screens (phones under ~400px), tighten spacing and
@@ -452,6 +472,11 @@ body {
 
   .score-chip {
     min-width: 64px;
+  }
+
+  .game-board__actions {
+    /* Smaller screens use tighter spacing, so the idle state is shorter */
+    min-height: 155px;
   }
 }
 

@@ -49,35 +49,46 @@ function GameBoard({ gameState, onButtonClick, onStart, onDifficultyChange }: Ga
 
       <StatusMessage phase={phase} score={score} round={round} />
 
-      {phase === 'idle' && (
-        <>
-          {/*
-            DifficultySelector only appears before starting.
-            Once the game is running, difficulty is locked for that session.
-          */}
-          <DifficultySelector
-            selected={difficulty}
-            onChange={onDifficultyChange}
-          />
+      {/*
+        This wrapper always occupies the same height regardless of which phase
+        we are in. Without it, the card shrinks/grows as content appears and
+        disappears, causing the button grid to visibly shift position between
+        showing → input → idle. The min-height is sized to the tallest state
+        (idle: difficulty selector + start button).
+      */}
+      <div className="game-board__actions">
 
-          <button className="start-button" onClick={onStart}>
-            {round > 0 ? 'Play Again' : 'Start Game'}
-          </button>
-        </>
-      )}
+        {phase === 'idle' && (
+          <>
+            {/*
+              DifficultySelector only appears before starting.
+              Once the game is running, difficulty is locked for that session.
+            */}
+            <DifficultySelector
+              selected={difficulty}
+              onChange={onDifficultyChange}
+            />
 
-      {phase === 'input' && (
-        <>
-          <p
-            className="status-message"
-            style={{ fontSize: 'var(--font-size-sm)', marginTop: '-16px' }}
-            aria-live="off"
-          >
-            Step {gameState.playerIndex + 1} of {pattern.length}
-          </p>
-          <p className="keyboard-hint">Press 1 · 2 · 3 · 4 on keyboard</p>
-        </>
-      )}
+            <button className="start-button" onClick={onStart}>
+              {round > 0 ? 'Play Again' : 'Start Game'}
+            </button>
+          </>
+        )}
+
+        {phase === 'input' && (
+          <>
+            <p
+              className="status-message"
+              style={{ fontSize: 'var(--font-size-sm)', marginTop: '-16px' }}
+              aria-live="off"
+            >
+              Step {gameState.playerIndex + 1} of {pattern.length}
+            </p>
+            <p className="keyboard-hint">Press 1 · 2 · 3 · 4 on keyboard</p>
+          </>
+        )}
+
+      </div>
 
     </div>
   )
