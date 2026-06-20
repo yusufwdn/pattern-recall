@@ -1,0 +1,90 @@
+/*
+  Global styles applied to the entire app.
+  These are the foundational rules everything else builds on top of.
+*/
+
+/* Remove default browser spacing and use border-box sizing everywhere.
+   border-box means padding is included inside the element's width/height,
+   which makes layout calculations much more predictable. */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Root variables — our design system in one place.
+   CSS variables (--name) let us reuse values without repeating them.
+   Changing one variable here updates the entire app automatically. */
+:root {
+  /* Colors */
+  --color-bg:           #0F0F1A;
+  --color-surface:      #1A1A2E;
+  --color-text:         #EAEAEA;
+  --color-text-muted:   #888899;
+  --color-accent:       #7B61FF;
+
+  /* Game button colors */
+  --color-red:          #FF4757;
+  --color-blue:         #1E90FF;
+  --color-green:        #2ED573;
+  --color-yellow:       #FFA502;
+
+  /* Glow versions used when a button is active/lit */
+  --glow-red:    0 0 30px #FF4757, 0 0 60px #FF475755;
+  --glow-blue:   0 0 30px #1E90FF, 0 0 60px #1E90FF55;
+  --glow-green:  0 0 30px #2ED573, 0 0 60px #2ED57355;
+  --glow-yellow: 0 0 30px #FFA502, 0 0 60px #FFA50255;
+
+  /* Spacing */
+  --space-sm:   8px;
+  --space-md:   16px;
+  --space-lg:   32px;
+  --space-xl:   48px;
+
+  /* Typography */
+  --font-family: 'Nunito', 'Segoe UI', sans-serif;
+  --font-size-sm:   14px;
+  --font-size-md:   18px;
+  --font-size-lg:   24px;
+  --font-size-xl:   36px;
+  --font-size-xxl:  52px;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  /* Centers everything on screen */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+#root {
+  width: 100%;
+  max-width: 480px;
+  padding: var(--space-lg);
+}
+
+/* Placeholder styles for App.tsx setup screen */
+.app-shell {
+  text-align: center;
+}
+
+.game-title {
+  font-size: var(--font-size-xxl);
+  font-weight: 900;
+  letter-spacing: -1px;
+  color: var(--color-text);
+  margin-bottom: var(--space-md);
+}
+
+.setup-message {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
