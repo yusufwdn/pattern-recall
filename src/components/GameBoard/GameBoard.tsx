@@ -37,8 +37,20 @@ function GameBoard({ gameState, onButtonClick, onStart }: GameBoardProps) {
   */
   const buttonsDisabled = phase === 'showing' || phase === 'result'
 
+  /*
+    The board shakes during the 'result' phase (wrong answer).
+    We add the shake class only when phase === 'result'.
+
+    CSS animations restart every time the class is added, so this works
+    correctly on each new wrong answer even in the same session.
+  */
+  const boardClassName = [
+    'game-board',
+    phase === 'result' ? 'game-board--shake' : '',
+  ].join(' ').trim()
+
   return (
-    <div className="game-board">
+    <div className={boardClassName}>
 
       <ScoreDisplay
         round={round}

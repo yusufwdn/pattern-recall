@@ -383,4 +383,95 @@ setGameState(prev => ({ ...prev, pattern: newPattern }))
 
 React uses **reference equality** to detect changes. If you mutate an array in place, React sees the same reference and thinks nothing changed — so it won't re-render. Creating a new array gives React a new reference, signalling "this changed, please re-render."
 
+---
+
+## Phase 5 Concepts
+
+### What Is the Web Audio API?
+
+The Web Audio API is a browser-built-in system for creating and processing sound in JavaScript. No library required.
+
+The key concept is a **signal chain** — audio flows through connected nodes like water through pipes:
+
+```
+OscillatorNode  →  GainNode  →  AudioContext.destination
+(generates wave)   (controls volume)   (your speakers)
+```
+
+```ts
+const ctx = new AudioContext()
+const oscillator = ctx.createOscillator()
+const gainNode = ctx.createGain()
+
+oscillator.connect(gainNode)
+gainNode.connect(ctx.destination)
+
+oscillator.frequency.value = 440  // 440 Hz = note A4
+oscillator.start()
+oscillator.stop(ctx.currentTime + 0.5)
+```
+
+### What Is a Sine Wave vs Sawtooth Wave?
+
+Sound is a waveform — a repeating shape that vibrates the air.
+
+| Wave type | Shape | Sound quality |
+|---|---|---|
+| `sine` | Smooth curve | Pure, clean, musical — like a flute |
+| `sawtooth` | Jagged ramp | Harsh, buzzy — like a video game error sound |
+| `square` | On/off steps | Hollow, retro — like an old Game Boy |
+| `triangle` | Pointy triangle | Soft, between sine and square |
+
+We use `sine` for button tones (musical) and `sawtooth` for the error buzzer (harsh = "wrong").
+
+### What Is an Exponential Ramp in Audio?
+
+Human hearing is logarithmic — halving the frequency sounds like "one octave down". Fade-outs sound more natural when the volume also follows a curve rather than a straight line.
+
+```ts
+// Linear fade (sounds abrupt at the end)
+gainNode.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5)
+
+// Exponential fade (sounds natural, like a piano note dying)
+gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5)
+// Note: cannot ramp to exactly 0 (exponential curves never reach zero)
+```
+
+### What Is `useRef` Used For (Besides DOM Elements)?
+
+`useRef` creates a container that persists across renders without triggering re-renders when it changes.
+
+We used it two ways in Phase 5:
+
+```ts
+// 1. Storing the AudioContext (recreating it on every render would be expensive)
+const audioContextRef = useRef<AudioContext | null>(null)
+
+// 2. The "sound ref pattern" — a ref that holds the latest version of functions
+const soundRef = useRef({ playTone, playError, playSuccess })
+soundRef.current = { playTone, playError, playSuccess }  // update every render
+```
+
+The second pattern solves the "stale closure in useEffect" problem without adding the functions to the dependency array.
+
+### What Is `@keyframes` in CSS?
+
+`@keyframes` defines an animation sequence as a series of steps over time.
+
+```css
+@keyframes shake {
+  0%   { transform: translateX(0); }    /* start position */
+  25%  { transform: translateX(-10px); } /* move left */
+  50%  { transform: translateX(10px); }  /* move right */
+  100% { transform: translateX(0); }    /* back to start */
+}
+
+/* Apply the animation to an element */
+.game-board--shake {
+  animation: shake 0.5s ease;
+}
+```
+
+The browser automatically interpolates between keyframes. `0.5s ease` means "run once over half a second with an ease timing curve."
+
 *More concepts will be added here as new phases are built.*

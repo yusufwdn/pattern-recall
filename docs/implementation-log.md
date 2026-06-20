@@ -154,4 +154,37 @@ The configuration files (`package.json`, `tsconfig.json`, `vite.config.ts`) must
 - The `prev =>` pattern in `setGameState` is essential inside async callbacks like `setTimeout`
 - A custom hook is just a function that starts with `use` — no magic involved
 
+---
+
+## Phase 5 — Animations and Sound
+
+**Date:** 2026-06-21
+
+### What Was Built
+
+- `src/hooks/useSound.ts` — Web Audio API hook (playTone, playError, playSuccess)
+- `src/hooks/useGameLogic.ts` — integrated sounds via soundRef pattern; added brief button flash on player clicks
+- `src/index.css` — added `@keyframes shake` and `game-board--shake` class; added score pulse animation
+- `src/components/GameBoard/GameBoard.tsx` — applies shake class when phase === 'result'
+
+### Key Decisions
+
+| Decision | Reason |
+|---|---|
+| Web Audio API over audio files | No files to host, no network requests, browser-native, educational |
+| Lazy AudioContext creation | Browsers require user interaction before audio; lazy init satisfies this |
+| soundRef pattern in useEffect | Avoids adding sound functions to animation effect deps (would restart animation) |
+| C major pentatonic notes per button | Four notes that always harmonize — pattern sounds musical regardless of sequence |
+| Sawtooth wave for error sound | Harsher timbre than sine — intuitively signals "wrong" |
+| AudioContext scheduling for arpeggio | More precise than setTimeout for multi-note sequences |
+| Shake on 'result' phase via CSS class | Pure CSS animation; no JS timers needed; restarts automatically on each wrong answer |
+| 200ms flash delay before entering result | Gives the wrong-button glow time to be seen before board shakes |
+
+### Verification
+
+- TypeScript: zero errors
+- Playwright: shake class applied/removed correctly across full game loop
+- Board class confirmed: `game-board` (normal), `game-board game-board--shake` (result), `game-board` (idle)
+- No browser console errors
+
 *Future phases will each add a section to this log.*
