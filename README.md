@@ -4,7 +4,7 @@ A browser-based memory game inspired by the classic Simon Says toy. Watch the se
 
 Built as a learning project to explore React, TypeScript, and modern frontend development.
 
-![Pattern Recall game screenshot](.github/screenshot.png)
+![Pattern Recall game screenshot](./docs/images/screenshot.png)
 
 ---
 
