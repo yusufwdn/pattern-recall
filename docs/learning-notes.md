@@ -266,4 +266,121 @@ We use this instead of changing colors directly because it works on the `backgro
 
 This means: "When `filter` or `box-shadow` changes, animate the change over 150 milliseconds using an ease curve." Without this, buttons would snap on/off — the `ease` curve makes the change feel smooth and satisfying.
 
+---
+
+## Phase 4 Concepts
+
+### What Is `useState`?
+
+`useState` lets a component remember a value between renders. When the value changes, React re-renders the component automatically.
+
+```ts
+const [count, setCount] = useState(0)
+// count  → current value (0 initially)
+// setCount → function to change the value
+```
+
+**Analogy:** Think of `useState` as a sticky note on the component. The note remembers the current value. When you call `setCount(5)`, you replace the note — and React redraws the screen with the new note.
+
+### What Is `useEffect`?
+
+`useEffect` runs code *after* React has rendered the UI. It is used for things that happen outside of rendering — timers, localStorage, network requests.
+
+```ts
+useEffect(() => {
+  // This code runs after every render where [phase] changed
+  console.log("phase changed to:", phase)
+
+  // Optional: return a cleanup function
+  return () => {
+    console.log("cleaning up before next run")
+  }
+}, [phase]) // ← dependency array
+```
+
+**Analogy:** `useEffect` is like a reaction to a change. "Whenever `phase` changes, do this thing." The cleanup is what you undo before doing it again.
+
+### What Is the Dependency Array in `useEffect`?
+
+The second argument to `useEffect` controls *when* the effect runs:
+
+```ts
+useEffect(() => { ... })            // runs after EVERY render (no array)
+useEffect(() => { ... }, [])        // runs only ONCE on mount (empty array)
+useEffect(() => { ... }, [phase])   // runs when 'phase' changes
+```
+
+Choosing the right dependencies is one of the most important skills in React.
+
+### Why Use `setGameState(prev => ...)` Instead of `setGameState({...gameState, ...})`?
+
+Inside a `setTimeout`, the `gameState` variable is a **stale closure** — it captured the state value at the time the timeout was created, not at the time it fires.
+
+```ts
+// Dangerous — gameState might be stale by the time this fires
+setTimeout(() => {
+  setGameState({ ...gameState, activeButton: null })
+}, 600)
+
+// Safe — prev is always the latest state at the time the timeout fires
+setTimeout(() => {
+  setGameState(prev => ({ ...prev, activeButton: null }))
+}, 600)
+```
+
+The `prev =>` form (called a **functional update**) asks React: "Give me the most current state, then I'll tell you what it should become." This is always safe inside async callbacks.
+
+### What Is a Custom Hook?
+
+A custom hook is a function whose name starts with `use` and can call other hooks inside it. That is the entire rule.
+
+```ts
+// This is a custom hook — it calls useState and useEffect
+function useGameLogic() {
+  const [gameState, setGameState] = useState(...)
+  useEffect(() => { ... }, [...])
+  return { gameState, startGame, handleButtonClick }
+}
+
+// Usage in a component — it feels like any other function call
+function App() {
+  const { gameState, startGame } = useGameLogic()
+}
+```
+
+Custom hooks are how you extract logic out of components so they can be reused or simply kept out of the way. They are not a special React feature — just a naming convention that unlocks hook usage.
+
+### What Is `localStorage`?
+
+`localStorage` is a key-value store built into every browser. It survives page refreshes and browser restarts. Values must be strings.
+
+```ts
+// Save
+localStorage.setItem('high-score', '42')
+
+// Load
+const value = localStorage.getItem('high-score') // "42" (string)
+const number = parseInt(value ?? '0', 10)        // 42 (number)
+
+// Remove
+localStorage.removeItem('high-score')
+```
+
+It is persistent (survives refresh), synchronous (no `await`), and limited to ~5MB per domain. Perfect for a game's high score.
+
+### What Is Immutability?
+
+Immutability means never modifying a value — only creating a new one with the changes applied.
+
+```ts
+// Mutation — BAD in React
+gameState.pattern.push(newColor)       // modifies the existing array
+
+// Immutability — GOOD in React
+const newPattern = [...gameState.pattern, newColor]  // creates a new array
+setGameState(prev => ({ ...prev, pattern: newPattern }))
+```
+
+React uses **reference equality** to detect changes. If you mutate an array in place, React sees the same reference and thinks nothing changed — so it won't re-render. Creating a new array gives React a new reference, signalling "this changed, please re-render."
+
 *More concepts will be added here as new phases are built.*

@@ -116,4 +116,42 @@ The configuration files (`package.json`, `tsconfig.json`, `vite.config.ts`) must
 - Inline styles and CSS classes are not in conflict. Use each for what it's good at.
 - A `Record<K, V>` type is a map with guaranteed keys — TypeScript will catch a missing entry.
 
+---
+
+## Phase 4 — Game Logic Hook
+
+**Date:** 2026-06-21
+
+### What Was Built
+
+- `src/hooks/useGameLogic.ts` — custom hook containing all game state and logic
+- `src/App.tsx` — replaced stub handlers with the real hook; App is now ~15 lines
+
+### Key Decisions
+
+| Decision | Reason |
+|---|---|
+| Custom hook (`useGameLogic`) | Separates logic from display; App stays simple |
+| `useState` initializer function form | `loadHighScore()` runs only once on mount, not every render |
+| Two separate `useEffect`s | One for animation, one for game-over pause — single responsibility each |
+| `setGameState(prev => ...)` inside timeouts | Reads fresh state at execution time, not stale closure value |
+| `[gameState.phase, gameState.pattern]` deps | Re-runs on phase or pattern change only; not on every render |
+| `return () => clearTimeout(timeoutId)` cleanup | Prevents animation from running after phase changes or component unmounts |
+| Spread `[...prev.pattern, randomColor()]` | Creates a new array — never mutates existing state (React immutability principle) |
+| `Math.max(score, highScore)` before saving | Ensures high score never decreases |
+
+### Verification
+
+- TypeScript: `npx tsc --noEmit` — zero errors
+- Full game loop via Playwright: idle → showing → input → wrong click → game over → idle
+- "Play Again" correctly appears after first game (round > 0)
+- Score chips update correctly during and after gameplay
+
+### Lessons Learned
+
+- `useEffect` is how React performs work that isn't rendering (timers, localStorage, subscriptions)
+- Cleanup functions prevent memory leaks and race conditions
+- The `prev =>` pattern in `setGameState` is essential inside async callbacks like `setTimeout`
+- A custom hook is just a function that starts with `use` — no magic involved
+
 *Future phases will each add a section to this log.*

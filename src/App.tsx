@@ -1,38 +1,34 @@
 /*
   App.tsx — The root of the application.
 
-  In Phase 3, App passes a static copy of INITIAL_GAME_STATE to GameBoard
-  so we can see the full UI without any game logic running yet.
+  App's only job is to call useGameLogic() and pass the results to GameBoard.
+  It contains no game logic itself — that lives entirely in the hook.
 
-  In Phase 4, this static state will be replaced by the live state
-  returned from the useGameLogic hook, and the placeholder handlers
-  below will be replaced by real game actions.
+  This is the payoff of the hook pattern: App is now 15 lines of real code.
+  All complexity is hidden behind a single function call.
 */
 
-import { INITIAL_GAME_STATE } from './constants/game'
-import type { ButtonColor } from './types/game'
+import useGameLogic from './hooks/useGameLogic'
 import GameBoard from './components/GameBoard/GameBoard'
 
 function App() {
   /*
-    Placeholder handlers — these do nothing yet.
-    They exist so GameBoard has valid function props to receive.
-    Phase 4 replaces these with real logic from useGameLogic.
-  */
-  function handleStart() {
-    console.log('Start clicked — game logic coming in Phase 4')
-  }
+    useGameLogic returns everything we need to run the game:
+    - gameState: the current snapshot (phase, pattern, score, etc.)
+    - startGame: call when player clicks Start
+    - handleButtonClick: call when player clicks a colored button
 
-  function handleButtonClick(color: ButtonColor) {
-    console.log(`Button clicked: ${color} — game logic coming in Phase 4`)
-  }
+    When state inside the hook changes, React re-renders App automatically,
+    which re-renders GameBoard with the new values.
+  */
+  const { gameState, startGame, handleButtonClick } = useGameLogic()
 
   return (
     <div className="app-shell">
       <h1 className="game-title">Pattern Recall</h1>
       <GameBoard
-        gameState={INITIAL_GAME_STATE}
-        onStart={handleStart}
+        gameState={gameState}
+        onStart={startGame}
         onButtonClick={handleButtonClick}
       />
     </div>
